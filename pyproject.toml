@@ -1,0 +1,11 @@
+[project]
+name = "peakbert"
+version = "0.1.0"
+description = "Encoder-only transformer MLM on MGF peak lists"
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]

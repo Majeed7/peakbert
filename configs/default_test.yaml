@@ -1,0 +1,64 @@
+seed: 42  # Global random seed for reproducibility (data sampling, masking, init).
+
+# Dataset / preprocessing
+max_peaks: 150  # Fixed spectrum length after preprocessing (top-k peaks kept, then padded).
+min_mz: 50.0  # Drop peaks below this m/z.
+max_mz: 2500.0  # Drop peaks above this m/z and use this value to normalize m/z in the model.
+min_intensity: 0.01  # Drop weak peaks below this raw-intensity threshold (before relative scaling).
+sort_by_mz: true  # Sort kept peaks by m/z after filtering/top-k.
+
+# Masking
+mask_frac: 0.20  # Target fraction of eligible peaks to mask.
+min_masks: 2  # Enforce at least this many masked peaks per spectrum when possible.
+mask_val: -1.0  # Sentinel value written into masked tokens; negative values trigger learned mask token.
+mask_mz: true  # Whether to mask m/z at masked positions.
+mask_intensity: false  # Whether to mask intensity at masked positions.
+bert_801010: false  # Legacy option kept for reference; masking currently applies direct sentinel replacement only.
+mask_sampling: "intensity"  # intensity|uniform; choose masked positions weighted by intensity or uniformly.
+mz_mask_min: 50.0  # Only peaks in [mz_mask_min, mz_mask_max] are eligible for masking (and therefore loss).
+mz_mask_max: 250.0
+
+# DreaMS-style "hot" binning
+mz_bin_size: 0.1  # Width of each m/z class bin.
+mz_pred_min: 100.0  # Lower edge of m/z prediction range used to create class targets.
+mz_pred_max: 300.0  # Upper edge of m/z prediction range; values are clamped into this interval.
+intensity_bin_size: 0.05  # Width of each intensity class bin over [0, 1].
+intensity_loss_weight: 0.2  # If predict_intensity=true: total loss = m/z loss + intensity_loss_weight * intensity loss.
+predict_intensity: true  # If false, disable intensity prediction branch and intensity loss entirely.
+mz_loss: "focal"  # focal|mse; focal uses class bins, mse regresses m/z directly.
+focal_gamma: 2.0  # Gamma parameter used when mz_loss=focal.
+
+# Model (transformer)
+d_model: 256  # Token embedding / hidden size.
+n_heads: 8  # Attention heads per transformer layer (d_model should be divisible by n_heads).
+n_layers: 1  # Number of transformer encoder layers.
+dropout: 0.1  # Dropout used inside transformer blocks.
+mlm_head_layers: 3  # Linear layers per MLM branch (recommended: 2 or 3).
+mlm_head_hidden_dim: 256  # Hidden width for MLM head layers before logits.
+mlm_head_activation: "gelu"  # Nonlinear activation for MLM head hidden layers.
+mlm_head_activate_last: false  # If true, applies activation after the final logits layer too.
+
+# Optional: Fourier features on normalized m/z
+use_fourier: true  # Add sinusoidal Fourier features of normalized m/z before encoder.
+fourier_num_freqs: 500  # Number of frequencies K; produces 2K features (sin/cos) per peak.
+
+# Optional: global spectrum tokens from MGF metadata
+use_global_tokens: true  # If true, prepend one token per enabled global feature.
+use_precursor_mz_token: true  # Add a global token from precursor m/z (PEPMASS first value).
+use_precursor_charge_token: true  # Add a global token from precursor charge (CHARGE).
+use_retention_time_token: true  # Add a global token from retention time (RTINSECONDS) normalized to [0,1].
+max_precursor_charge: 10  # Charges above this are clipped; 0 is reserved for unknown.
+normalize_rt_by_scan_id: true  # Min-max normalize RT per scan_id group (SCANS prefix before ":").
+
+# Training
+action: "train"  # Reserved flag; current train script always trains regardless of this value.
+batch_size: 8  # Spectra per optimizer step.
+num_workers: 0  # DataLoader worker processes.
+max_train_spectra: null  # Optional train subset size (null = use all train spectra).
+val_fraction: 0.10  # Use this fraction of train pool for validation (non-overlapping split).
+max_val_spectra: null  # Fallback fixed val size; only used when val_fraction is null.
+max_test_spectra: null  # Optional test subset size (null = use all test spectra).
+lr: 1.0e-4  # AdamW learning rate.
+weight_decay: 0.0  # AdamW weight decay.
+max_epochs: 5  # Trainer epoch count.
+log_every_n_steps: 50  # Lightning logging frequency.
